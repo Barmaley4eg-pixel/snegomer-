@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Снегомер - Тестирование плат (пакетная обработка)</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Arial, sans-serif; 
+            padding: 20px; 
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            margin: 0;
+        }
+        .container { 
+            max-width: 1400px; 
+            margin: 0 auto; 
+            background: white; 
+            padding: 30px; 
+            border-radius: 20px; 
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3); 
+        }
+        h1 {
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 15px;
+        }
+        .upload-area { 
+            border: 3px dashed #3498db; 
+            padding: 40px; 
+            text-align: center; 
+            border-radius: 15px; 
+            background: #f8faff; 
+            cursor: pointer; 
+            margin-bottom: 30px;
+            transition: all 0.3s;
+        }
+        .upload-area:hover { 
+            background: #e8f4fc; 
+            border-color: #2980b9;
+        }
+        .badge {
+            background: #3498db;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .file-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            border-left: 5px solid;
+            transition: transform 0.2s;
+        }
+        .file-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .file-card.good {
+            border-left-color: #27ae60;
+            background: linear-gradient(145deg, #ffffff, #f0fff4);
+        }
+        .file-card.bad {
+            border-left-color: #e74c3c;
+            background: linear-gradient(145deg, #ffffff, #fff5f5);
+        }
+        .file-card.warning {
+            border-left-color: #f39c12;
+            background: linear-gradient(145deg, #ffffff, #fff9e6);
+        }
+        .file-card.test-firmware {
+            border-left-color: #9b59b6;
+            background: linear-gradient(145deg, #ffffff, #f5f0ff);
+        }
+        .file-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        .file-name {
+            font-size: 16px;
+            font-weight: bold;
+            color: #2c3e50;
+            word-break: break-all;
+        }
+        .file-status {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .status-good {
+            background: #27ae60;
+            color: white;
+        }
+        .status-bad {
+            background: #e74c3c;
+            color: white;
+        }
+        .status-warning {
+            background: #f39c12;
+            color: white;
+        }
+        .status-test {
+            background: #9b59b6;
+            color: white;
+        }
+        .sensor-value {
+            display: inline-block;
+            padding: 8px 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin: 5px;
+            font-size: 14px;
+        }
+        .sensor-value strong {
+            color: #2c3e50;
+            font-size: 18px;
+            margin-left: 5px;
+        }
+        .no-data {
+            color: #e74c3c;
+            font-style: italic;
+            padding: 10px;
+            background: #fff5f5;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        .test-firmware-badge {
+            background: #9b59b6;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            display: inline-block;
+            margin-top: 10px;
+        }
+        .missing-data {
+            background: #fff3cd;
+            border: 1px solid #ffeeba;
+            color: #856404;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+        .summary-stats {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        .summary-item {
+            text-align: center;
+        }
+        .summary-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+        .summary-number {
+            font-size: 32px;
+            font-weight: bold;
+        }
+        .btn { 
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white; 
+            border: none; 
+            padding: 12px 25px; 
+            border-radius: 25px; 
+            cursor: pointer; 
+            margin: 5px;
+            font-size: 14px;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+        .btn:hover { 
+            transform: scale(1.05);
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        }
+        .btn-test {
+            background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 10px;
+            background: #f8f9fa;
+            transition: all 0.2s;
+        }
+        .tab.active {
+            background: #3498db;
+            color: white;
+        }
+        .tab.test-tab {
+            background: #f5f0ff;
+            color: #9b59b6;
+        }
+        .tab.test-tab.active {
+            background: #9b59b6;
+            color: white;
+        }
+        .detail-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 13px;
+        }
+        .detail-table th {
+            background: #34495e;
+            color: white;
+            padding: 10px;
+        }
+        .detail-table td {
+            padding: 8px;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        .missing-value {
+            background: #fff3cd;
+            color: #856404;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .icon-test {
+            font-size: 20px;
+            margin-right: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>
+            <span style="font-size: 40px;">❄️🔧</span> 
+            ТЕСТИРОВАНИЕ ПЛАТ СНЕГОМЕРА
+            <span class="badge">Пакетная обработка + Тестовые прошивки</span>
+        </h1>
+        
+        <div id="uploadArea" class="upload-area">
+            <div style="font-size: 48px; margin-bottom: 15px;">📁 📁 📁</div>
+            <h2 style="color: #333; margin-bottom: 10px;">ПЕРЕТАЩИТЕ ВСЕ ФАЙЛЫ СЮДА</h2>
+            <p style="color: #666; font-size: 16px; margin-bottom: 10px;">до 20 файлов за раз</p>
+            <p style="color: #9b59b6; font-size: 14px; margin-bottom: 20px;">
+                🧪 Автоопределение тестовой прошивки (нет температуры/влажности)
+            </p>
+            <button class="btn" onclick="document.getElementById('fileInput').click()" type="button">
+                Или выберите файлы
+            </button>
+            <p style="color: #999; margin-top: 20px; font-size: 12px;">
+                Поддерживаются JSON файлы с датчиков веса (hx_raw)
+            </p>
+        </div>
+        
+        <input type="file" id="fileInput" accept=".json,application/json" multiple style="display: none;">
+        
+        <!-- Сводная статистика -->
+        <div id="summaryStats" style="display: none;" class="summary-stats"></div>
+        
+        <!-- Результаты тестирования -->
+        <div id="results" style="display: none;">
+            <div class="tabs">
+                <div class="tab active" onclick="showTab('all')">📋 Все платы</div>
+                <div class="tab" onclick="showTab('good')">✅ Годные</div>
+                <div class="tab" onclick="showTab('bad')">❌ Брак</div>
+                <div class="tab" onclick="showTab('warning')">⚠️ Обычные</div>
+                <div class="tab test-tab" onclick="showTab('test')">🧪 Тестовые прошивки</div>
+            </div>
+            
+            <div style="margin: 20px 0; display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="btn" onclick="exportReport()">
+                    📥 Скачать отчет
+                </button>
+                <button class="btn btn-test" onclick="exportTestReport()">
+                    🧪 Отчет по тестовым прошивкам
+                </button>
+                <button class="btn btn-danger" onclick="clearAll()">
+                    🗑️ Очистить все
+                </button>
+            </div>
+            
+            <div id="filesGrid" class="stats-grid"></div>
+        </div>
+        
+        <div id="errorMessage" style="display: none; color: #e74c3c; background: #fff5f5; padding: 20px; border-radius: 10px; margin-top: 20px; text-align: center; border-left: 5px solid #e74c3c;">
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const results = document.getElementById('results');
+        const summaryStats = document.getElementById('summaryStats');
+        const filesGrid = document.getElementById('filesGrid');
+        const errorMessage = document.getElementById('errorMessage');
+        
+        let allFilesData = [];
+        let currentTab = 'all';
+
+        // Drag & Drop для нескольких файлов
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.background = '#e8f4fc';
+            uploadArea.style.borderColor = '#2980b9';
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.background = '#f8faff';
+            uploadArea.style.borderColor = '#3498db';
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.background = '#f8faff';
+            uploadArea.style.borderColor = '#3498db';
+            
+            const files = Array.from(e.dataTransfer.files);
+            if (files.length > 0) {
+                processMultipleFiles(files);
+            }
+        });
+
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            if (files.length > 0) {
+                processMultipleFiles(files);
+            }
+        });
+
+        async function processMultipleFiles(files) {
+            allFilesData = [];
+            hideError();
+            
+            // Показываем загрузку
+            uploadArea.innerHTML = `
+                <div style="font-size: 48px; margin-bottom: 15px;">⏳</div>
+                <h2>Обработка ${files.length} файлов...</h2>
+                <p style="color: #666;">Пожалуйста, подождите</p>
+            `;
+            
+            for (let file of files) {
+                await processFile(file);
+            }
+            
+            // Восстанавливаем зону загрузки
+            resetUploadArea();
+            
+            if (allFilesData.length > 0) {
+                displayAllResults();
+                results.style.display = 'block';
+                summaryStats.style.display = 'grid';
+            }
+        }
+
+        function processFile(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                
+                reader.onload = (e) => {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        const fileResult = analyzeFileData(file.name, data);
+                        allFilesData.push(fileResult);
+                    } catch (err) {
+                        // Ошибка парсинга JSON
+                        allFilesData.push({
+                            fileName: file.name,
+                            status: 'bad',
+                            statusText: 'БРАК',
+                            error: 'Неверный формат JSON',
+                            hasData: false,
+                            isTestFirmware: false,
+                            measurements: []
+                        });
+                    }
+                    resolve();
+                };
+                
+                reader.onerror = () => {
+                    allFilesData.push({
+                        fileName: file.name,
+                        status: 'bad',
+                        statusText: 'БРАК',
+                        error: 'Ошибка чтения файла',
+                        hasData: false,
+                        isTestFirmware: false,
+                        measurements: []
+                    });
+                    resolve();
+                };
+                
+                reader.readAsText(file);
+            });
+        }
+
+        function analyzeFileData(fileName, data) {
+            const items = Array.isArray(data) ? data : [data];
+            
+            // Собираем все измерения с hx_raw
+            const measurements = [];
+            let hasHxRaw = false;
+            let missingTemp = false;
+            let missingHumidity = false;
+            let missingCpuTemp = false;
+            
+            for (let item of items) {
+                if (item && item.object) {
+                    // Проверяем наличие hx_raw
+                    if (item.object.hx_raw !== undefined) {
+                        hasHxRaw = true;
+                        
+                        // Проверяем отсутствующие датчики
+                        if (item.object.tempC === undefined || item.object.tempC === null) {
+                            missingTemp = true;
+                        }
+                        if (item.object.humidity === undefined || item.object.humidity === null) {
+                            missingHumidity = true;
+                        }
+                        if (item.object.cpuTempC === undefined || item.object.cpuTempC === null) {
+                            missingCpuTemp = true;
+                        }
+                        
+                        // Форматируем время
+                        let dateTime = 'Нет времени';
+                        if (item.time) {
+                            const d = new Date(item.time);
+                            dateTime = d.toLocaleString('ru-RU', { 
+                                year: 'numeric',
+                                month: '2-digit', 
+                                day: '2-digit',
+                                hour: '2-digit', 
+                                minute: '2-digit',
+                                second: '2-digit',
+                                hour12: false 
+                            }).replace(',', '');
+                        }
+                        
+                        measurements.push({
+                            time: dateTime,
+                            fCnt: item.fCnt || '-',
+                            hx_raw: item.object.hx_raw,
+                            tempC: item.object.tempC || '-',
+                            humidity: item.object.humidity || '-',
+                            cpuTempC: item.object.cpuTempC || '-',
+                            hasTemp: item.object.tempC !== undefined,
+                            hasHumidity: item.object.humidity !== undefined,
+                            hasCpuTemp: item.object.cpuTempC !== undefined
+                        });
+                    }
+                }
+            }
+            
+            // ОПРЕДЕЛЕНИЕ ТЕСТОВОЙ ПРОШИВКИ
+            // Если есть данные веса, но нет температуры ИЛИ нет влажности
+            const isTestFirmware = hasHxRaw && (missingTemp || missingHumidity);
+            
+            // Определяем статус платы
+            let status = 'bad';
+            let statusText = 'БРАК';
+            let error = '';
+            
+            if (!hasHxRaw) {
+                error = 'Нет данных с датчика веса (hx_raw)';
+            } else if (measurements.length === 0) {
+                error = 'Пустой файл';
+            } else {
+                // Проверяем качество данных
+                const hxValues = measurements.map(m => m.hx_raw);
+                const minHx = Math.min(...hxValues);
+                const maxHx = Math.max(...hxValues);
+                
+                if (minHx === 0 || maxHx === 0) {
+                    status = 'bad';
+                    statusText = 'БРАК';
+                    error = 'Нулевые показания веса';
+                } else if (maxHx - minHx < 10) {
+                    status = 'warning';
+                    statusText = 'ПРЕДУПРЕЖДЕНИЕ';
+                    error = 'Малое изменение показаний';
+                } else {
+                    status = 'good';
+                    statusText = 'ГОДЕН';
+                }
+            }
+            
+            // Если это тестовая прошивка - меняем статус на специальный
+            let finalStatus = status;
+            let finalStatusText = statusText;
+            let finalError = error;
+            
+            if (isTestFirmware) {
+                finalStatus = 'test';
+                finalStatusText = 'ТЕСТОВАЯ ПРОШИВКА';
+                
+                // Формируем сообщение об отсутствующих датчиках
+                let missingSensors = [];
+                if (missingTemp) missingSensors.push('температура');
+                if (missingHumidity) missingSensors.push('влажность');
+                if (missingCpuTemp) missingSensors.push('CPU температура');
+                
+                finalError = `🧪 Тестовая прошивка - отсутствуют: ${missingSensors.join(', ')}`;
+            }
+            
+            return {
+                fileName,
+                status: finalStatus,
+                statusText: finalStatusText,
+                error: finalError,
+                hasData: hasHxRaw,
+                isTestFirmware: isTestFirmware,
+                missingTemp: missingTemp,
+                missingHumidity: missingHumidity,
+                missingCpuTemp: missingCpuTemp,
+                measurements: measurements.sort((a, b) => new Date(a.time) - new Date(b.time)),
+                stats: {
+                    count: measurements.length,
+                    minHx: measurements.length > 0 ? Math.min(...measurements.map(m => m.hx_raw)) : 0,
+                    maxHx: measurements.length > 0 ? Math.max(...measurements.map(m => m.hx_raw)) : 0,
+                    avgHx: measurements.length > 0 ? 
+                        Math.round(measurements.reduce((acc, m) => acc + m.hx_raw, 0) / measurements.length) : 0,
+                    avgTemp: measurements.filter(m => m.tempC !== '-').length > 0 ?
+                        (measurements.filter(m => m.tempC !== '-').reduce((acc, m) => acc + m.tempC, 0) / 
+                         measurements.filter(m => m.tempC !== '-').length).toFixed(1) : '-'
+                }
+            };
+        }
+
+        function displayAllResults() {
+            // Сводная статистика
+            const totalFiles = allFilesData.length;
+            const goodFiles = allFilesData.filter(f => f.status === 'good').length;
+            const badFiles = allFilesData.filter(f => f.status === 'bad').length;
+            const warningFiles = allFilesData.filter(f => f.status === 'warning').length;
+            const testFiles = allFilesData.filter(f => f.status === 'test').length;
+            
+            summaryStats.innerHTML = `
+                <div class="summary-item">
+                    <div class="summary-label">📁 Всего плат</div>
+                    <div class="summary-number">${totalFiles}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-label">✅ Годные</div>
+                    <div class="summary-number" style="color: #2ecc71;">${goodFiles}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-label">❌ Брак</div>
+                    <div class="summary-number" style="color: #e74c3c;">${badFiles}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-label">⚠️ Предупреждения</div>
+                    <div class="summary-number" style="color: #f39c12;">${warningFiles}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-label">🧪 Тестовые</div>
+                    <div class="summary-number" style="color: #9b59b6;">${testFiles}</div>
+                </div>
+            `;
+            
+            // Отображаем файлы согласно текущей вкладке
+            filterAndDisplayFiles();
+        }
+
+        function filterAndDisplayFiles() {
+            let filteredFiles = allFilesData;
+            
+            if (currentTab === 'good') {
+                filteredFiles = allFilesData.filter(f => f.status === 'good');
+            } else if (currentTab === 'bad') {
+                filteredFiles = allFilesData.filter(f => f.status === 'bad');
+            } else if (currentTab === 'warning') {
+                filteredFiles = allFilesData.filter(f => f.status === 'warning');
+            } else if (currentTab === 'test') {
+                filteredFiles = allFilesData.filter(f => f.status === 'test');
+            }
+            
+            filesGrid.innerHTML = filteredFiles.map(file => createFileCard(file)).join('');
+        }
+
+        function createFileCard(file) {
+            let statusClass = '';
+            if (file.status === 'good') statusClass = 'status-good';
+            else if (file.status === 'bad') statusClass = 'status-bad';
+            else if (file.status === 'warning') statusClass = 'status-warning';
+            else if (file.status === 'test') statusClass = 'status-test';
+            
+            let cardClass = '';
+            if (file.status === 'good') cardClass = 'good';
+            else if (file.status === 'bad') cardClass = 'bad';
+            else if (file.status === 'warning') cardClass = 'warning';
+            else if (file.status === 'test') cardClass = 'test-firmware';
+            
+            let content = `
+                <div class="file-card ${cardClass}">
+                    <div class="file-header">
+                        <span class="file-name">📄 ${file.fileName}</span>
+                        <span class="file-status ${statusClass}">${file.statusText}</span>
+                    </div>
+            `;
+            
+            if (file.error) {
+                content += `
+                    <div class="${file.status === 'test' ? 'missing-data' : 'no-data'}">
+                        ${file.error}
+                    </div>
+                `;
+            }
+            
+            if (file.isTestFirmware) {
+                let missingList = [];
+                if (file.missingTemp) missingList.push('🌡️ Температура');
+                if (file.missingHumidity) missingList.push('💧 Влажность');
+                if (file.missingCpuTemp) missingList.push('🔥 CPU');
+                
+                content += `
+                    <div style="margin-top: 15px;">
+                        <span class="test-firmware-badge">
+                            🧪 ТЕСТОВАЯ ПРОШИВКА
+                        </span>
+                        <div style="margin-top: 10px; padding: 10px; background: #f5f0ff; border-radius: 10px;">
+                            <strong style="color: #9b59b6;">Отсутствуют датчики:</strong>
+                            <div style="display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap;">
+                                ${missingList.map(m => `<span style="background: white; padding: 5px 15px; border-radius: 15px; border: 1px solid #9b59b6; color: #9b59b6;">${m}</span>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            if (file.measurements.length > 0) {
+                content += `
+                    <div style="margin-top: 15px;">
+                        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px;">
+                            <span class="sensor-value">
+                                📊 Измерений: <strong>${file.stats.count}</strong>
+                            </span>
+                            <span class="sensor-value">
+                                ⚖️ Мин вес: <strong style="color: #2980b9;">${file.stats.minHx}</strong>
+                            </span>
+                            <span class="sensor-value">
+                                ⚖️ Макс вес: <strong style="color: #c0392b;">${file.stats.maxHx}</strong>
+                            </span>
+                            <span class="sensor-value">
+                                📈 Средний вес: <strong>${file.stats.avgHx}</strong>
+                            </span>
+                `;
+                
+                // Добавляем температуру только если она есть
+                if (file.stats.avgTemp !== '-') {
+                    content += `
+                            <span class="sensor-value">
+                                🌡️ Температура: <strong>${file.stats.avgTemp}°C</strong>
+                            </span>
+                    `;
+                }
+                
+                content += `
+                        </div>
+                        
+                        <details>
+                            <summary style="cursor: pointer; color: #3498db; margin-bottom: 10px;">
+                                📋 Показать все измерения (${file.measurements.length})
+                            </summary>
+                            <table class="detail-table">
+                                <thead>
+                                    <tr>
+                                        <th>Время</th>
+                                        <th>№</th>
+                                        <th>⚖️ Вес</th>
+                                        <th>🌡️ Temp</th>
+                                        <th>💧 Влажн</th>
+                                        <th>🔥 CPU</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${file.measurements.map(m => `
+                                        <tr>
+                                            <td>${m.time}</td>
+                                            <td>${m.fCnt}</td>
+                                            <td><strong>${m.hx_raw}</strong></td>
+                                            <td>${m.tempC !== '-' ? m.tempC + '°C' : '<span class="missing-value">нет</span>'}</td>
+                                            <td>${m.humidity !== '-' ? m.humidity + '%' : '<span class="missing-value">нет</span>'}</td>
+                                            <td>${m.cpuTempC !== '-' ? m.cpuTempC + '°C' : '<span class="missing-value">нет</span>'}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </details>
+                    </div>
+                `;
+            }
+            
+            content += `</div>`;
+            return content;
+        }
+
+        // Показ вкладок
+        window.showTab = function(tab) {
+            currentTab = tab;
+            
+            // Обновляем активную вкладку
+            document.querySelectorAll('.tab').forEach(t => {
+                t.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            filterAndDisplayFiles();
+        };
+
+        // Экспорт отчета
+        window.exportReport = function() {
+            let report = 'ОТЧЕТ ПО ТЕСТИРОВАНИЮ ПЛАТ СНЕГОМЕРА\n';
+            report += '='.repeat(50) + '\n\n';
+            report += `Дата теста: ${new Date().toLocaleString('ru-RU')}\n`;
+            report += `Всего плат: ${allFilesData.length}\n`;
+            report += `Годные: ${allFilesData.filter(f => f.status === 'good').length}\n`;
+            report += `Брак: ${allFilesData.filter(f => f.status === 'bad').length}\n`;
+            report += `Предупреждения: ${allFilesData.filter(f => f.status === 'warning').length}\n`;
+            report += `Тестовые прошивки: ${allFilesData.filter(f => f.status === 'test').length}\n\n`;
+            
+            report += 'ДЕТАЛЬНЫЙ ОТЧЕТ:\n';
+            report += '-'.repeat(50) + '\n\n';
+            
+            allFilesData.forEach(file => {
+                report += `Файл: ${file.fileName}\n`;
+                report += `Статус: ${file.statusText}\n`;
+                if (file.error) report += `Примечание: ${file.error}\n`;
+                if (file.isTestFirmware) report += `Тип: ТЕСТОВАЯ ПРОШИВКА\n`;
+                if (file.measurements.length > 0) {
+                    report += `Измерений: ${file.stats.count}\n`;
+                    report += `Вес: мин ${file.stats.minHx}, макс ${file.stats.maxHx}, средний ${file.stats.avgHx}\n`;
+                    if (file.stats.avgTemp !== '-') {
+                        report += `Температура: ${file.stats.avgTemp}°C\n`;
+                    }
+                }
+                report += '\n';
+            });
+            
+            const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `otchet_snegomer_${new Date().toISOString().slice(0,10)}.txt`;
+            link.click();
+        };
+
+        // Отчет по тестовым прошивкам
+        window.exportTestReport = function() {
+            const testFiles = allFilesData.filter(f => f.status === 'test');
+            
+            if (testFiles.length === 0) {
+                alert('Нет плат с тестовой прошивкой!');
+                return;
+            }
+            
+            let report = 'ОТЧЕТ ПО ТЕСТОВЫМ ПРОШИВКАМ\n';
+            report += '='.repeat(50) + '\n\n';
+            report += `Дата: ${new Date().toLocaleString('ru-RU')}\n`;
+            report += `Количество тестовых плат: ${testFiles.length}\n\n`;
+            
+            testFiles.forEach((file, index) => {
+                report += `${index + 1}. ${file.fileName}\n`;
+                report += `   Статус: ${file.statusText}\n`;
+                report += `   Отсутствуют: `;
+                let missing = [];
+                if (file.missingTemp) missing.push('температура');
+                if (file.missingHumidity) missing.push('влажность');
+                if (file.missingCpuTemp) missing.push('CPU');
+                report += missing.join(', ') + '\n';
+                
+                if (file.measurements.length > 0) {
+                    report += `   Измерений веса: ${file.stats.count}\n`;
+                    report += `   Диапазон веса: ${file.stats.minHx} - ${file.stats.maxHx}\n`;
+                }
+                report += '\n';
+            });
+            
+            const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `test_firmware_${new Date().toISOString().slice(0,10)}.txt`;
+            link.click();
+        };
+
+        // Очистка всех данных
+        window.clearAll = function() {
+            allFilesData = [];
+            results.style.display = 'none';
+            summaryStats.style.display = 'none';
+            resetUploadArea();
+        };
+
+        function resetUploadArea() {
+            uploadArea.innerHTML = `
+                <div style="font-size: 48px; margin-bottom: 15px;">📁 📁 📁</div>
+                <h2 style="color: #333; margin-bottom: 10px;">ПЕРЕТАЩИТЕ ВСЕ ФАЙЛЫ СЮДА</h2>
+                <p style="color: #666; font-size: 16px; margin-bottom: 10px;">до 20 файлов за раз</p>
+                <p style="color: #9b59b6; font-size: 14px; margin-bottom: 20px;">
+                    🧪 Автоопределение тестовой прошивки (нет температуры/влажности)
+                </p>
+                <button class="btn" onclick="document.getElementById('fileInput').click()" type="button">
+                    Или выберите файлы
+                </button>
+                <p style="color: #999; margin-top: 20px; font-size: 12px;">
+                    Поддерживаются JSON файлы с датчиков веса (hx_raw)
+                </p>
+            `;
+        }
+
+        function showError(msg) {
+            errorMessage.textContent = '❌ ' + msg;
+            errorMessage.style.display = 'block';
+        }
+
+        function hideError() {
+            errorMessage.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
